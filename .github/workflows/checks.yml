@@ -1,0 +1,42 @@
+name: Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx prettier --check .
+      - run: npm run types
+      - run: npm test
+
+  # Follows the README on a clean computer, with a real PostgreSQL server.
+  start:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: cp .env.example .env
+      - run: docker compose up -d --wait
+      - run: npm run db:migrate
+      - name: Sign up and look at the new team
+        run: |
+          npm start &
+          curl -fsS --retry 20 --retry-connrefused --retry-delay 1 localhost:4000/health
+          curl -fsS -c cookies localhost:4000/auth/signup \
+            -H 'content-type: application/json' \
+            -d '{"name":"Sara","email":"sara@example.com","password":"correct horse battery","teamName":"Sara and Co"}'
+          curl -fsS -b cookies localhost:4000/me | grep '"role":"owner"'
