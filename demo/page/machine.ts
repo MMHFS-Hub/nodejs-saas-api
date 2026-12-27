@@ -104,7 +104,7 @@ export class Machine {
     this.canvas = canvas;
     this.photo = photo;
     this.glass = glass;
-    this.edges = ["left", "right"].map((side) => {
+    this.edges = ["left", "right", "top"].map((side) => {
       const edge = document.createElement("div");
       edge.className = `edge ${side}`;
       photo.before(edge);
@@ -116,7 +116,7 @@ export class Machine {
     this.fit();
   }
 
-  /** The whole machine fits into the stage, and the wall goes on at its sides. */
+  /** The whole machine fits into the stage, and the wall goes on around it. */
   private fit() {
     const { clientWidth: width, clientHeight: height } = this.stage;
     if (!width || !height) return;
@@ -146,13 +146,16 @@ export class Machine {
       });
       picture.dataset["form"] = name;
     }
-    // Where the photo ends, its last column goes on.
+    // Where the photo ends, its last column or its first row goes on.
+    const { left, top, width: across, height: down } = this.photo.style;
     for (const edge of this.edges) {
+      const isTop = edge.classList.contains("top");
       Object.assign(edge.style, {
-        width: `${Math.max(0, this.left - side * this.scale + 1)}px`,
-        height: this.photo.style.height,
-        top: this.photo.style.top,
+        width: isTop ? across : `${Math.max(0, parseFloat(left) + 1)}px`,
+        height: isTop ? `${Math.max(0, parseFloat(top) + 1)}px` : down,
+        top: isTop ? 0 : top,
       });
+      if (isTop) edge.style.left = left;
       edge.dataset["form"] = name;
     }
     this.onPlace(
