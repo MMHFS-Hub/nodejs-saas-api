@@ -19,6 +19,18 @@ jobs:
       - run: npm run types
       - run: npm test
 
+  # The page promises that nine attacks fail. Real Chrome tries all of them.
+  page:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run test:browser
+
   # Follows the README on a clean computer, with a real PostgreSQL server.
   start:
     runs-on: ubuntu-latest

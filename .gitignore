@@ -1,5 +1,8 @@
 node_modules
 coverage
+demo/dist
+demo/database
+test-results
 *.log
 .DS_Store
 

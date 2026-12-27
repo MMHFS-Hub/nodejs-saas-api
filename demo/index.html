@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Darban | Try to break this backend</title>
+    <meta
+      name="description"
+      content="A real Node.js API and a real PostgreSQL run in your browser. Attack them, and watch every request in a marble machine."
+    />
+    <meta name="theme-color" content="#ffffff" />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <meta property="og:title" content="Darban | Try to break this backend" />
+    <meta
+      property="og:description"
+      content="A real Node.js API and a real PostgreSQL run in your browser. Attack them, and watch every request in a marble machine."
+    />
+    <meta property="og:type" content="website" />
+    <meta
+      property="og:image"
+      content="https://mmhfs-hub.github.io/nodejs-saas-api/share.jpg"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+  </head>
+  <body>
+    <header class="header">
+      <a class="logo" href="./"
+        >Darban <span lang="ur" dir="rtl" aria-hidden="true">دربان</span></a
+      >
+      <p id="status">Starting a server and a database in your browser</p>
+      <button id="sound" type="button">Sound off</button>
+      <a href="https://github.com/MMHFS-Hub/nodejs-saas-api">See the code</a>
+    </header>
+    <main class="frame">
+      <section class="side">
+        <h1>Try to break this backend</h1>
+        <p>
+          A real Node.js API with a real PostgreSQL database runs in your
+          browser. Every marble is one real request.
+        </p>
+        <ul id="attacks"></ul>
+      </section>
+      <section class="stage" id="stage" aria-label="The machine">
+        <div
+          id="photo"
+          class="photo"
+          role="img"
+          aria-label="A marble machine of oak, brass and glass: a track with five gates, and six glasses below it"
+        ></div>
+        <canvas id="marbles" aria-hidden="true"></canvas>
+        <div id="glass" class="photo" aria-hidden="true"></div>
+        <div id="labels"></div>
+        <p id="speed" hidden></p>
+      </section>
+      <section class="result" aria-live="polite">
+        <div>
+          <h2>What happened</h2>
+          <p id="story">The server is starting.</p>
+          <p id="proof"></p>
+        </div>
+        <div>
+          <h2>
+            <span id="heading">What stops it</span>
+            <a
+              id="file"
+              href="https://github.com/MMHFS-Hub/nodejs-saas-api"
+            ></a>
+          </h2>
+          <pre id="code"></pre>
+        </div>
+        <div>
+          <h2>What the database hears</h2>
+          <pre id="sql"></pre>
+          <p id="values"></p>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="./page/main.ts"></script>
+  </body>
+</html>
