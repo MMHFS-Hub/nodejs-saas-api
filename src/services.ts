@@ -10,4 +10,10 @@ export type Services = {
   db: Database;
   stripe: Stripe;
   sendEmail: (email: Email) => Promise<void>;
+  /** Sends a message to a webhook, and returns the status of the answer. */
+  post: (
+    url: string,
+    body: string,
+    headers: Record<string, string>,
+  ) => Promise<number>;
 };

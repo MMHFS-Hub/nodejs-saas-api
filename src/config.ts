@@ -5,6 +5,8 @@ const schema = z.object({
   APP_URL: z.url().default("http://localhost:3000"),
   PORT: z.coerce.number().int().positive().default(4000),
   TRUST_PROXY: z.stringbool().default(false),
+  /** Signs the messages to other programs. Any long random text. */
+  SIGNING_KEY: z.string().min(16),
   STRIPE_SECRET_KEY: z.string().min(1),
   STRIPE_WEBHOOK_SECRET: z.string().min(1),
   STRIPE_PRICE_STARTER: z.string().min(1),

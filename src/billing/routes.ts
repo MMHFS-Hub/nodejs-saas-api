@@ -33,7 +33,7 @@ export const billingRoutes =
       },
       async (request) => {
         const { teamId } = request.params;
-        const { user } = await requireRole(db, request, teamId, "owner");
+        const { actor } = await requireRole(db, request, teamId, "owner");
         const team = await findTeam(teamId);
 
         if (team.plan) {
@@ -53,7 +53,7 @@ export const billingRoutes =
           subscription_data: { metadata: { teamId } },
           ...(team.stripeCustomerId
             ? { customer: team.stripeCustomerId }
-            : { customer_email: user.email }),
+            : { customer_email: actor }),
           success_url: `${billingPage}?checkout=done`,
           cancel_url: billingPage,
         });

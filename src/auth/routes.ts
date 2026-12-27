@@ -4,6 +4,7 @@ import { z } from "zod";
 import { memberships, planEnum, roleEnum, teams, users } from "../db/schema.ts";
 import { AppError, errorBody } from "../errors.ts";
 import type { Services } from "../services.ts";
+import { record } from "../audit/log.ts";
 import { hashPassword, isPassword } from "./passwords.ts";
 import { endSession, requireUser, startSession } from "./sessions.ts";
 
@@ -66,6 +67,11 @@ export const authRoutes =
           await tx
             .insert(memberships)
             .values({ teamId: team!.id, userId: newUser.id, role: "owner" });
+          await record(tx, team!.id, {
+            actor: newUser.email,
+            action: "team.created",
+            details: { name: teamName },
+          });
 
           return newUser;
         });

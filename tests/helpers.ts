@@ -5,13 +5,14 @@ import Stripe from "stripe";
 import { buildApp } from "../src/app.ts";
 import type { Config } from "../src/config.ts";
 import * as schema from "../src/db/schema.ts";
-import type { Email } from "../src/services.ts";
+import type { Email, Services } from "../src/services.ts";
 
 export const config: Config = {
   DATABASE_URL: "postgres://not-used-in-tests",
   APP_URL: "https://app.example.com",
   PORT: 4000,
   TRUST_PROXY: false,
+  SIGNING_KEY: "a key that only the tests know",
   STRIPE_SECRET_KEY: "sk_test_example",
   STRIPE_WEBHOOK_SECRET: "whsec_example",
   STRIPE_PRICE_STARTER: "price_starter",
@@ -31,6 +32,13 @@ export async function startApp() {
 
   const emails: Email[] = [];
   const stripeCalls: { path: string; body: Record<string, string> }[] = [];
+  const posts: {
+    url: string;
+    body: string;
+    headers: Record<string, string>;
+  }[] = [];
+  /** The answers of the other program. Ends with 200. */
+  const postAnswers: (number | "no answer")[] = [];
 
   const stripeServer = async (url: unknown, init?: RequestInit) => {
     const { pathname } = new URL(String(url));
@@ -44,16 +52,23 @@ export async function startApp() {
     httpClient: Stripe.createFetchHttpClient(stripeServer as typeof fetch),
   });
 
-  const app = await buildApp({
+  const services: Services = {
     config,
     db,
     stripe,
     sendEmail: async (email) => {
       emails.push(email);
     },
-  });
+    post: async (url, body, headers) => {
+      posts.push({ url, body, headers });
+      const answer = postAnswers.shift() ?? 200;
+      if (answer === "no answer") throw new Error("No answer in time.");
+      return answer;
+    },
+  };
+  const app = await buildApp(services);
 
-  return { app, db, emails, stripeCalls };
+  return { app, db, services, emails, stripeCalls, posts, postAnswers };
 }
 
 let visitors = 0;

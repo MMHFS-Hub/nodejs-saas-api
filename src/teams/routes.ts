@@ -1,6 +1,7 @@
 import { and, count, eq, gt, ne } from "drizzle-orm";
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
+import { record } from "../audit/log.ts";
 import { email } from "../auth/routes.ts";
 import { requireUser } from "../auth/sessions.ts";
 import { createToken, daysFromNow, hashToken } from "../auth/tokens.ts";
@@ -16,6 +17,7 @@ import {
 } from "../db/schema.ts";
 import { AppError, errorBody } from "../errors.ts";
 import type { Services } from "../services.ts";
+import { announce } from "../webhooks/messages.ts";
 import { lockTeam, requireRole, roleIn } from "./access.ts";
 
 const INVITATION_DAYS = 7;
@@ -100,7 +102,7 @@ export const teamRoutes =
       async (request, reply) => {
         const { teamId } = request.params;
         const invited = request.body;
-        const { user } = await requireRole(db, request, teamId, "admin");
+        const caller = await requireRole(db, request, teamId, "admin");
 
         const token = createToken();
         const expiresAt = daysFromNow(INVITATION_DAYS);
@@ -151,13 +153,18 @@ export const teamRoutes =
               target: [invitations.teamId, invitations.email],
               set: details,
             });
+          await record(tx, teamId, {
+            actor: caller.actor,
+            action: "member.invited",
+            details: { email: invited.email, role: invited.role },
+          });
 
           return locked;
         });
 
         await sendEmail({
           to: invited.email,
-          subject: `${user.name} invites you to ${team.name}`,
+          subject: `${caller.name} invites you to ${team.name}`,
           text: `Open this link to join: ${config.APP_URL}/invitation?token=${token}`,
         });
 
@@ -213,7 +220,16 @@ export const teamRoutes =
             userId: user.id,
             role: invitation.role,
           };
+          await lockTeam(tx, membership.teamId);
           await tx.insert(memberships).values(membership).onConflictDoNothing();
+
+          const details = { email: user.email, role: membership.role };
+          await record(tx, membership.teamId, {
+            actor: user.email,
+            action: "member.joined",
+            details,
+          });
+          await announce(tx, membership.teamId, "member.joined", details);
 
           return membership;
         });
@@ -233,7 +249,7 @@ export const teamRoutes =
       },
       async (request) => {
         const { teamId, userId } = request.params;
-        await requireRole(db, request, teamId, "owner");
+        const { actor } = await requireRole(db, request, teamId, "owner");
 
         await db.transaction(async (tx) => {
           await lockTeam(tx, teamId);
@@ -249,6 +265,12 @@ export const teamRoutes =
             .returning();
 
           if (changed.length === 0) throw memberNotFound();
+
+          await record(tx, teamId, {
+            actor,
+            action: "role.changed",
+            details: { userId, role: request.body.role },
+          });
         });
 
         return { role: request.body.role };
@@ -276,7 +298,7 @@ export const teamRoutes =
           if (!target) throw memberNotFound();
 
           const isAllowed =
-            me.user.id === userId ||
+            me.userId === userId ||
             me.role === "owner" ||
             (me.role === "admin" && target === "viewer");
 
@@ -290,6 +312,12 @@ export const teamRoutes =
 
           await requireOtherOwner(tx, teamId, userId);
           await tx.delete(memberships).where(isMember(teamId, userId));
+          await record(tx, teamId, {
+            actor: me.actor,
+            action: "member.removed",
+            details: { userId },
+          });
+          await announce(tx, teamId, "member.removed", { userId });
         });
 
         return reply.status(204).send(null);

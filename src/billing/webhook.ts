@@ -1,11 +1,13 @@
 import { and, eq, isNull, lte, or } from "drizzle-orm";
 import type { FastifyPluginAsync } from "fastify";
 import type Stripe from "stripe";
+import { record } from "../audit/log.ts";
 import type { Config } from "../config.ts";
 import type { Database } from "../db/client.ts";
 import { stripeEvents, teams } from "../db/schema.ts";
 import { AppError } from "../errors.ts";
 import type { Services } from "../services.ts";
+import { announce } from "../webhooks/messages.ts";
 import { planOf } from "./plans.ts";
 
 /** The customer keeps the plan while Stripe tries a failed payment again. */
@@ -53,13 +55,16 @@ function readEvent(
   try {
     return stripe.webhooks.constructEvent(body, signature, secret);
   } catch {
-    throw new AppError(
-      400,
-      "wrong_signature",
-      "This request does not come from Stripe.",
-    );
+    throw notFromStripe();
   }
 }
+
+const notFromStripe = () =>
+  new AppError(
+    400,
+    "wrong_signature",
+    "This request does not come from Stripe.",
+  );
 
 async function handleEvent(db: Database, config: Config, event: Stripe.Event) {
   await db.transaction(async (tx) => {
@@ -88,24 +93,43 @@ async function handleEvent(db: Database, config: Config, event: Stripe.Event) {
           throw new Error(`No plan has the Stripe price "${price}".`);
         }
 
-        await tx
+        const teamId = metadata["teamId"];
+        const newPlan = PAYING.has(status) ? plan! : null;
+        const [before] = await tx
+          .select({ plan: teams.plan })
+          .from(teams)
+          .where(eq(teams.id, teamId))
+          .for("update");
+
+        const [changed] = await tx
           .update(teams)
           .set({
-            plan: PAYING.has(status) ? plan : null,
+            plan: newPlan,
             stripeCustomerId:
               typeof customer === "string" ? customer : customer.id,
             billingUpdatedAt: happenedAt,
           })
           .where(
             and(
-              eq(teams.id, metadata["teamId"]),
+              eq(teams.id, teamId),
               // Events can arrive in the wrong order. An old one changes nothing.
               or(
                 isNull(teams.billingUpdatedAt),
                 lte(teams.billingUpdatedAt, happenedAt),
               ),
             ),
-          );
+          )
+          .returning();
+
+        if (changed && before?.plan !== newPlan) {
+          const details = { from: before?.plan ?? null, to: newPlan };
+          await record(tx, teamId, {
+            actor: "Stripe",
+            action: "plan.changed",
+            details,
+          });
+          await announce(tx, teamId, "plan.changed", details);
+        }
       }
     }
   });

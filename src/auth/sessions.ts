@@ -43,6 +43,8 @@ export async function endSession(
   reply.clearCookie(COOKIE, cookieOptions(config.APP_URL));
 }
 
+export const sessionOf = (request: FastifyRequest) => request.cookies[COOKIE];
+
 /** The person who sends this request. Stops the request without a session. */
 export async function requireUser(
   db: Queryable,
