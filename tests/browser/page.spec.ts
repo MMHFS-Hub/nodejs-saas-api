@@ -2,8 +2,10 @@ import { expect, test } from "@playwright/test";
 import { glassOf } from "../../demo/page/glasses.ts";
 import { EXPECTED } from "../expected.ts";
 
-/** Clicks every attack in real Chrome and reads what a visitor reads. */
-test("all nine attacks fail in the browser too", async ({ page }) => {
+/** Clicks the ordinary day and every attack in real Chrome and reads what a visitor reads. */
+test("the ordinary day works and all eight attacks fail in the browser too", async ({
+  page,
+}) => {
   const problems: string[] = [];
   page.on("pageerror", (error) => problems.push(String(error)));
   await page.goto("/");

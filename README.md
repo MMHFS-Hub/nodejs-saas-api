@@ -7,7 +7,7 @@ You are welcome to attack it.
 
 [![Requests run as marbles through a machine of oak, brass and glass. Red ones drop out at the gates, blue ones reach the last glass](docs/darban.webp)](https://mmhfs-hub.github.io/nodejs-saas-api/)
 
-On this page the server from `src/` and a PostgreSQL database run inside your browser. Pick one of nine attacks, and every request becomes a marble. The numbers come from the answers of the server, not from a script.
+On this page the server from `src/` and a PostgreSQL database run inside your browser. Pick an ordinary day or one of eight attacks, and every request becomes a marble. The numbers come from the answers of the server, not from a script.
 
 > My own project. Darban is Urdu for doorkeeper. Nobody can sign up or pay here.
 
@@ -72,7 +72,7 @@ The payment pages need your own keys from Stripe in `.env`. To get the Stripe me
 | Command                | What it does                                     |
 | ---------------------- | ------------------------------------------------ |
 | `npm test`             | Runs the 95 tests. They need no database         |
-| `npm run test:browser` | Tries all nine attacks in real Chrome            |
+| `npm run test:browser` | Tries all eight attacks in real Chrome           |
 | `npm run types`        | Checks the types                                 |
 | `npm run db:generate`  | Writes a database step after a change of a table |
 | `npm start`            | Starts the server for real use                   |
@@ -96,7 +96,7 @@ demo/          the marble machine: server and database in a browser
 tests/         the whole app, on a real PostgreSQL engine in memory
 ```
 
-**The tests use the real thing.** Real routes, real SQL and real Stripe signatures. Only Stripe's servers, the email service and the internet are replaced. See `tests/helpers.ts`. The nine attacks of the page are tests as well, so the page can't promise more than the server does.
+**The tests use the real thing.** Real routes, real SQL and real Stripe signatures. Only Stripe's servers, the email service and the internet are replaced. See `tests/helpers.ts`. The ordinary day and the eight attacks of the page are tests as well, so the page can't promise more than the server does.
 
 ## What a real product adds
 
